@@ -1,0 +1,49 @@
+{
+  "name": "@local/dsh-storyboard-preset",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "分镜提示词工程师：看懂本地视频、视频直链与抖音分享链接，三遍观察（概览/逐镜/局部放大）后按 13 类生成场景、人物形象与细节、表情、服装、分镜、运镜、主体、动作、镜头、风格、声音、约束的中英双语提示词。内置视频链接导入与 ffprobe/ffmpeg 抽帧、裁剪工具，只在分镜模式内可见。",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "storyboard",
+    "video",
+    "url",
+    "prompt",
+    "ffmpeg"
+  ],
+  "icon": "./icon.svg",
+  "main": "./anchor.js",
+  "exports": {
+    ".": "./anchor.js",
+    "./tools": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "anchor.js",
+    "index.js",
+    "probe.js",
+    "fetch.js",
+    "resolve.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
+    "README.md",
+    "README.en.md"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
