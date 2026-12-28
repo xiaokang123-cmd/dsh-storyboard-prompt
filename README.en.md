@@ -1,6 +1,10 @@
-# Storyboard prompt (@local/dsh-storyboard-preset)
+# Storyboard prompt (dsh-storyboard-prompt)
 
 A DSH agent preset plugin that turns videos, stills, or a written plot into bilingual Chinese/English storyboard prompts for AI video models.
+
+![Mode overview](docs/screenshots/overview.png)
+
+![Prompt output example](docs/screenshots/prompt-output.png)
 
 ## Layout
 
@@ -41,11 +45,23 @@ FFmpeg on PATH, or `DSH_STORYBOARD_FFMPEG` / `DSH_STORYBOARD_FFPROBE` pointing t
 
 ## Install
 
+**Option 1: Plugin market / npm (recommended)**
+
+Search `dsh-storyboard-prompt` in DSH **Plugins → Plugin market** to install with one click, or enter `dsh-storyboard-prompt` in **Plugins → Add plugin**; from the CLI:
+
+```sh
+dsh plugin --profile <profile> add dsh-storyboard-prompt
+```
+
+Restart DSH and choose "Storyboard prompt" in the mode picker.
+
+**Option 2: Local folder / GitHub source**
+
 1. Clone or download this repository to a local folder (for example `dsh-storyboard-prompt`).
 2. In DSH open **Plugins** → **Add plugin** and select that folder.
 3. Restart DSH, then choose "Storyboard prompt" in the mode picker; the four tools appear only in that mode.
 
-Alternatively declare `"@local/dsh-storyboard-preset": "link:<your local folder>"` in the profile's `package.json`, run `pnpm install`, and restart DSH.
+Alternatively declare `"dsh-storyboard-prompt": "link:<your local folder>"` in the profile's `package.json`, run `pnpm install`, and restart DSH.
 
 No extra npm dependencies are required and videos are never uploaded to third parties.
 

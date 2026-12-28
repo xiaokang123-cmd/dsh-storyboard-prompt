@@ -1,6 +1,10 @@
-# 分镜提示词（@local/dsh-storyboard-preset）
+# 分镜提示词（dsh-storyboard-prompt）
 
 DSH 的「分镜提示词」Agent 预设插件。先看懂视频画面（概览抽帧 → 逐镜精看 → 关键细节局部放大），再按 13 类提示词拆成可直接投喂 AI 视频模型的中英双语脚本。
+
+![模式概览](docs/screenshots/overview.png)
+
+![提示词产出示例](docs/screenshots/prompt-output.png)
 
 ## 组成
 
@@ -42,13 +46,23 @@ DSH 的「分镜提示词」Agent 预设插件。先看懂视频画面（概览�
 
 ## 安装
 
-**其他用户安装（GitHub 源码）**
+**方式一：插件市场 / npm（推荐）**
+
+在 DSH 的 **插件 → 插件市场** 搜索 `dsh-storyboard-prompt` 一键安装，或在 **插件 → 添加插件** 输入 `dsh-storyboard-prompt`；命令行：
+
+```sh
+dsh plugin --profile <profile> add dsh-storyboard-prompt
+```
+
+然后重启 DSH，在模式选择器里选「分镜提示词」。
+
+**方式二：本地目录 / GitHub 源码**
 
 1. 克隆或下载本仓库到本地任意目录，例如 `dsh-storyboard-prompt`。
 2. 打开 DSH 的 **插件 / Plugins** 页 → **添加插件 / Add plugin** → 选择该目录。
 3. 重启 DSH，在模式选择器里选「分镜提示词」即可；四个工具仅在该模式出现。
 
-也可以在 profile 的 `package.json` 中声明 `"@local/dsh-storyboard-preset": "link:<你的本地目录>"`，再执行 `pnpm install` 并重启 DSH。
+也可以在 profile 的 `package.json` 中声明 `"dsh-storyboard-prompt": "link:<你的本地目录>"`，再执行 `pnpm install` 并重启 DSH。
 
 **前置条件**：本机已安装 FFmpeg 并加入 PATH（或设置 `DSH_STORYBOARD_FFMPEG` / `DSH_STORYBOARD_FFPROBE`）。插件不需要额外 npm 依赖，也不上传视频到任何第三方服务。
 

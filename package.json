@@ -1,10 +1,18 @@
 {
-  "name": "@local/dsh-storyboard-preset",
+  "name": "dsh-storyboard-prompt",
   "version": "0.3.0",
-  "private": true,
   "type": "module",
+  "author": "xiaokang123-cmd",
   "description": "分镜提示词工程师：看懂本地视频、视频直链与抖音分享链接，三遍观察（概览/逐镜/局部放大）后按 13 类生成场景、人物形象与细节、表情、服装、分镜、运镜、主体、动作、镜头、风格、声音、约束的中英双语提示词。内置视频链接导入与 ffprobe/ffmpeg 抽帧、裁剪工具，只在分镜模式内可见。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaokang123-cmd/dsh-storyboard-prompt.git"
+  },
+  "homepage": "https://github.com/xiaokang123-cmd/dsh-storyboard-prompt#readme",
+  "bugs": {
+    "url": "https://github.com/xiaokang123-cmd/dsh-storyboard-prompt/issues"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",
@@ -37,6 +45,9 @@
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "docs/preview.svg",
+    "docs/screenshots/*.png",
+    "screenshots.json",
+    "LICENSE",
     "README.md",
     "README.en.md"
   ],
