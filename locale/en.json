@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Storyboard prompt",
-    "description": "Storyboard prompt engineer mode: import a local video, direct video URL, or Douyin share link; inspect real frames in three passes (overview, per-shot, cropped detail), then generate 13 categories of bilingual Chinese/English prompts covering scene, character, expression, wardrobe, shot, camera movement, subject, action, lens, style, sound and constraints — with shot size, angle, movement and speed always complete, light source/direction/color temperature spelled out, and a short accurate negative prompt list. Tools are mode-scoped and make no extra model requests; unseen details are never invented, and the final script can be saved as Markdown and delivered with present.",
+    "description": "Storyboard prompt engineer mode: accepts uploaded video/image attachments, local files, Douyin/Bilibili/Xiaohongshu/Kuaishou/YouTube share links, or a written plot; combines zero-threshold FFmpeg setup, real shot-cut detection, motion strips, character tracking, chunked long-video speech-to-text, character consistency packs and caption OCR crops into one complete zh/en storyboard prompt Markdown reproduced faithfully from the source video, plus single-file HTML/Markdown/CSV/SRT/Fountain exports. Tools are mode-scoped and unseen details are never invented.",
     "detail": "docs/DETAIL.md"
   }
 }

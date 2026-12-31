@@ -276,7 +276,7 @@ export async function importVideoUrl(rawUrl, options = {}) {
   const baseHeaders = safeHeaders(options.headers)
 
   if (shareUrl && looksLikeShareLink(shareUrl)) {
-    const resolved = await resolveShareLink(shareUrl, options)
+    const resolved = await resolveShareLink(shareUrl, { ...options, tryGenericHtml: options.tryGenericHtml === true })
     const source = {
       platform: resolved.platform,
       shareUrl: resolved.shareUrl,

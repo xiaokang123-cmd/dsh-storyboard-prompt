@@ -1,0 +1,6 @@
+url: https://github.com/xiaokang123-cmd/dsh-storyboard-prompt
+name: xiaokang123-cmd/dsh-storyboard-prompt
+category: vision
+description:
+  en: 'Zero-threshold FFmpeg setup, real shot-cut detection, chunked speech-to-text, character consistency packs and one complete zh/en storyboard prompt Markdown reproduced from the source video, with single-file exports, for local videos, share links, image sets and written plots.'
+  zh: '零阈值 FFmpeg 就绪、真实切镜检测、长视频分块语音转写、角色一致性设定包，交付一份根据原视频完整还原的中英文分镜提示词 Markdown 并支持单文件导出，覆盖本地视频、多平台分享链接、图片组与文字剧情。'

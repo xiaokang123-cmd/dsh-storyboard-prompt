@@ -1,11 +1,20 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
 const MAX_FRAMES = 16
+
+function dshHome() {
+  return String(process.env.DSH_HOME || '').trim() || join(homedir(), '.dsh')
+}
+
+export function binaryCacheDir() {
+  return join(dshHome(), 'storyboard-agent', 'bin')
+}
 
 function run(binary, args, timeoutMs = 60000) {
   return exec(binary, args, {
@@ -15,14 +24,102 @@ function run(binary, args, timeoutMs = 60000) {
   })
 }
 
+async function optionalStaticBinary(name) {
+  const pkg = name === 'ffprobe' ? 'ffprobe-static' : 'ffmpeg-static'
+  try {
+    const mod = await import(pkg)
+    const candidate = name === 'ffprobe'
+      ? (mod.default?.path ?? mod.path ?? mod.default)
+      : (mod.default ?? mod.path)
+    return typeof candidate === 'string' && candidate !== '' ? candidate : null
+  } catch {
+    return null
+  }
+}
+
+async function commonInstallPaths(name) {
+  const exe = process.platform === 'win32' ? `${name}.exe` : name
+  const paths = []
+  if (process.platform === 'win32') {
+    paths.push(join('C:\\ffmpeg\\bin', exe))
+    const winget = join(homedir(), 'AppData', 'Local', 'Microsoft', 'WinGet', 'Packages')
+    try {
+      for (const entry of await readdir(winget)) {
+        if (!/^Gyan\.FFmpeg/i.test(entry)) continue
+        const root = join(winget, entry)
+        const versions = await readdir(root).catch(() => [])
+        for (const version of versions) paths.push(join(root, version, 'bin', exe))
+      }
+    } catch { /* WinGet not installed. */ }
+    const scoop = join(homedir(), 'scoop', 'apps', 'ffmpeg', 'current', 'bin', exe)
+    paths.push(scoop)
+  } else if (process.platform === 'darwin') {
+    paths.push(join('/opt/homebrew/bin', exe), join('/usr/local/bin', exe))
+  } else {
+    paths.push(join('/usr/bin', exe), join('/usr/local/bin', exe), join('/snap/bin', exe))
+  }
+  return paths.filter((p) => existsSync(p))
+}
+
+/** Installation commands surfaced to users when no binary is available. */
+export function installCommands() {
+  if (process.platform === 'win32') {
+    return [
+      'winget install --id Gyan.FFmpeg -e',
+      'scoop install ffmpeg',
+      'npm install ffmpeg-static ffprobe-static  # 或在插件目录安装可选依赖',
+    ]
+  }
+  if (process.platform === 'darwin') {
+    return ['brew install ffmpeg', 'npm install ffmpeg-static ffprobe-static']
+  }
+  return ['sudo apt-get update && sudo apt-get install -y ffmpeg', 'sudo dnf install -y ffmpeg', 'npm install ffmpeg-static ffprobe-static']
+}
+
+/** Report where ffmpeg/ffprobe come from, so setup is diagnosable. */
+export async function ffmpegSetupStatus({ ffmpegPath, ffprobePath } = {}) {
+  const results = {}
+  for (const [name, override] of [['ffmpeg', ffmpegPath], ['ffprobe', ffprobePath]]) {
+    try {
+      const binary = await resolveBinary(name, override)
+      results[name] = { ok: true, binary, source: sourceOfBinary(binary, name) }
+    } catch (error) {
+      results[name] = { ok: false, error: String(error?.message ?? error) }
+    }
+  }
+  return {
+    ok: results.ffmpeg.ok && results.ffprobe.ok,
+    ffmpeg: results.ffmpeg,
+    ffprobe: results.ffprobe,
+    cacheDir: binaryCacheDir(),
+    installCommands: installCommands(),
+    envKeys: { ffmpeg: 'DSH_STORYBOARD_FFMPEG', ffprobe: 'DSH_STORYBOARD_FFPROBE' },
+  }
+}
+
+function sourceOfBinary(binary, name) {
+  const normalized = resolve(String(binary))
+  if (normalized.startsWith(resolve(binaryCacheDir()))) return 'cache'
+  if (normalized.includes('node_modules')) return 'optional-static-package'
+  const envKey = name === 'ffprobe' ? 'DSH_STORYBOARD_FFPROBE' : 'DSH_STORYBOARD_FFMPEG'
+  if (process.env[envKey] && resolve(process.env[envKey]) === normalized) return 'env'
+  return 'path-or-system'
+}
+
 async function candidateBinaries(name, override) {
   const candidates = []
   if (typeof override === 'string' && override.trim() !== '') candidates.push(override.trim())
   const envKey = name === 'ffprobe' ? 'DSH_STORYBOARD_FFPROBE' : 'DSH_STORYBOARD_FFMPEG'
   const envValue = process.env[envKey]
   if (typeof envValue === 'string' && envValue.trim() !== '') candidates.push(envValue.trim())
+  const staticPath = await optionalStaticBinary(name)
+  if (staticPath) candidates.push(staticPath)
+  const exe = process.platform === 'win32' ? `${name}.exe` : name
+  const cached = join(binaryCacheDir(), exe)
+  if (existsSync(cached)) candidates.push(cached)
   candidates.push(name)
   if (process.platform === 'win32') candidates.push(`${name}.exe`)
+  for (const common of await commonInstallPaths(name)) candidates.push(common)
   return candidates
 }
 
@@ -37,7 +134,7 @@ export async function resolveBinary(name, override) {
     }
   }
   throw new Error(
-    `找不到 ${name}。请安装 FFmpeg 并加入 PATH，或设置 ${name === 'ffprobe' ? 'DSH_STORYBOARD_FFPROBE' : 'DSH_STORYBOARD_FFMPEG'} 环境变量。(${errors.join('; ')})`,
+    `找不到 ${name}。可安装可选依赖 ffmpeg-static / ffprobe-static，或执行：${installCommands()[0]}；也可设置 ${name === 'ffprobe' ? 'DSH_STORYBOARD_FFPROBE' : 'DSH_STORYBOARD_FFMPEG'} 环境变量，或把可执行文件放到 ${binaryCacheDir()}。(已尝试：${errors.slice(0, 4).join('; ')})`,
   )
 }
 
@@ -106,6 +203,7 @@ export async function probeVideo(videoPath, { ffprobePath, ffmpegPath } = {}) {
     suggestedInterval,
     suggestedFrames,
     ffmpegAvailable: ffmpegOk,
+    hasAudio: (data.streams ?? []).some((s) => s.codec_type === 'audio'),
   }
 }
 
@@ -226,11 +324,12 @@ export async function extractFrames(args, { onImage } = {}) {
       dir,
       sheetPath,
       sheet,
-      frames: frames.map(({ timestamp, label, path: framePath, image }) => ({
+      frames: frames.map(({ timestamp, label, path: framePath, image, error }) => ({
         timestamp,
         label,
         path: framePath,
         ...(image === undefined ? {} : { image }),
+        ...(error === undefined ? {} : { error }),
       })),
     }
   } catch (error) {

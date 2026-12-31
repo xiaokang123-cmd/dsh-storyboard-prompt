@@ -1,0 +1,35 @@
+name: Storyboard Prompt CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check all JS modules
+        run: |
+          set -e
+          for f in *.js; do node --check "$f"; done
+      - name: Anchor / package name consistency
+        run: |
+          set -e
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const patch = fs.readFileSync("cordis.patch.yml", "utf8");
+            if (patch.includes("@local/dsh-storyboard-preset")) throw new Error("stale @local anchor name in cordis.patch.yml");
+            if (!patch.includes(pkg.name)) throw new Error("package name missing from cordis.patch.yml");
+            console.log("anchor ok:", pkg.name, pkg.version);
+          '
+      - name: Smoke tests
+        run: node test-smoke.mjs
+      - name: Fixture regression tests
+        run: node test-regression.mjs
+      - name: Package dry run
+        run: npm pack --dry-run

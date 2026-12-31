@@ -1,9 +1,9 @@
 {
   "name": "dsh-storyboard-prompt",
-  "version": "0.3.0",
+  "version": "0.7.1",
   "type": "module",
   "author": "xiaokang123-cmd",
-  "description": "分镜提示词工程师：看懂本地视频、视频直链与抖音分享链接，三遍观察（概览/逐镜/局部放大）后按 13 类生成场景、人物形象与细节、表情、服装、分镜、运镜、主体、动作、镜头、风格、声音、约束的中英双语提示词。内置视频链接导入与 ffprobe/ffmpeg 抽帧、裁剪工具，只在分镜模式内可见。",
+  "description": "分镜提示词工程师：看懂附件视频、本地视频、多平台分享链接、图片组与文字剧情；零阈值 FFmpeg 就绪检测、真实切镜检测、运镜证据、角色追踪、长视频分块语音转写、字幕 OCR 辅助、角色一致性设定包；逐镜拆解后交付一份根据原视频完整还原的中英文分镜提示词 Markdown，另支持 Markdown/CSV/SRT/Fountain/HTML 单文件导出。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -39,6 +39,14 @@
     "probe.js",
     "fetch.js",
     "resolve.js",
+    "exec.js",
+    "media.js",
+    "vision.js",
+    "shots.js",
+    "audio.js",
+    "character.js",
+    "deliverables.js",
+    "prompt.js",
     "cordis.patch.yml",
     "icon.svg",
     "locale/*.json",
@@ -56,5 +64,9 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
   }
 }

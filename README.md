@@ -1,48 +1,69 @@
 # 分镜提示词（dsh-storyboard-prompt）
 
-DSH 的「分镜提示词」Agent 预设插件。先看懂视频画面（概览抽帧 → 逐镜精看 → 关键细节局部放大），再按 13 类提示词拆成可直接投喂 AI 视频模型的中英双语脚本。
+DSH 的「分镜提示词」Agent 预设插件。看懂上传视频、本地视频、多平台分享链接、图片组与文字剧情，用真实切镜与音画证据拆解镜头，交付**一份根据原视频完整还原的中英文分镜提示词 Markdown**，并可按单个文件导出 Markdown / CSV / SRT / Fountain / 便携 HTML。
 
 ![模式概览](docs/screenshots/overview.png)
 
 ![提示词产出示例](docs/screenshots/prompt-output.png)
 
+![便携 HTML 分镜板示例](docs/screenshots/html-board.png)
+
 ## 组成
 
-- `cordis.patch.yml`：注册「分镜提示词」模式及其提示词，模式内挂载抽帧工具。
+- `cordis.patch.yml`：注册「分镜提示词」模式及完整提示词，模式内挂载 **14 个专属工具**。
 - `anchor.js`：插件顶层入口，用于插件页展示图标、简介与详情页。
-- `fetch.js` / `resolve.js` / `index.js` / `probe.js`：模式内专属工具 `storyboard_import`、`storyboard_probe`、`storyboard_frames`、`storyboard_crop`。
+- `index.js`：14 个 `storyboard_*` 工具注册与返回内容渲染。
+- `media.js` / `exec.js` / `probe.js` / `fetch.js` / `resolve.js`：附件解析、安全下载、多平台链接解析、FFmpeg 就绪检测与子进程执行。
+- `vision.js` / `shots.js` / `audio.js`：画面证据、真实切镜、角色追踪、长视频分块语音转写与字幕 OCR 辅助。
+- `character.js`：角色一致性设定包（锚定参考图、稳定提示词片段、跨镜/跨集复用）。
+- `deliverables.js` / `prompt.js`：参数预设、叙事模板、质量档位、多语言、校验、检查点、便携 HTML，以及一份完整提示词 Markdown 的落盘交付。
 - `icon.svg`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`：插件卡片与详情资源。
 
-## 工具
+## 14 个工具
 
 | 工具 | 作用 |
 |---|---|
-| `storyboard_import` | 通过 http(s) 视频直链或抖音分享链接下载到本地缓存（带大小/超时/安全校验与缓存复用），并读取元数据 |
-| `storyboard_probe` | 用 ffprobe 读取本地视频时长、分辨率、帧率、编码，给出建议抽帧密度 |
-| `storyboard_frames` | 用 ffmpeg 抽取关键帧，返回总览拼图 + 逐帧图片附件；支持 `start`/`end`/`interval`/`count`/`times` |
-| `storyboard_crop` | 按时刻与归一化区域 `{x, y, w, h}`（0~1，原点左上）用 ffmpeg 裁剪放大面部、表情、服装纹理、手部、道具等细节 |
+| `storyboard_setup` | 检测 ffmpeg / ffprobe 来源（PATH、环境变量、`ffmpeg-static`/`ffprobe-static`、缓存目录），缺失时给出当前系统一键安装命令 |
+| `storyboard_import` | 导入附件 ID / 本地路径 / 视频直链 / 分享链接并读取元数据（缓存复用、大小/超时/安全校验） |
+| `storyboard_probe` | ffprobe 读取时长、分辨率、帧率、编码、音轨与建议抽帧密度 |
+| `storyboard_frames` | 按 `start`/`end`/`interval`/`count`/`times` 抽帧，返回总览拼图 + 逐帧图片附件 |
+| `storyboard_crop` | 按归一化 `region` 或 `detect="letterbox\|subject\|subtitle\|auto"` 自动定位后放大细节 |
+| `storyboard_shots` | ffmpeg 场景变化 + 色彩跳变检测真实切点，返回每镜起止、代表帧与总览拼图 |
+| `storyboard_motion` | 单镜首/中/尾三帧拼图，提供运镜与主体位移证据 |
+| `storyboard_characters` | 跨镜颜色特征追踪，输出出现镜号、连续性缺口与核验裁切图 |
+| `storyboard_transcribe` | 提取 16 kHz 单声道 WAV 并调用 DSH `speechToText`；长视频按 100 秒分块转写、拼回带时间码逐字稿，可按 `shots` 对齐台词 |
+| `storyboard_audio` | 音量与静音停顿分析，给出剪辑节奏提示 |
+| `storyboard_captions` | 自动定位字幕带并抽高分辨率锐化裁切图，供模型 OCR 读取硬字幕 |
+| `storyboard_image_set` | 多张图片附件/路径组成带序号参考图集，支持「按图片组写分镜」 |
+| `storyboard_character` | 角色一致性设定包：`check` 校验参考图/描述、`sheet` 生成角色设定表、`attach` 绑定到 checkpoint 或 storyboard |
+| `storyboard_deliverable` | `options` 预设/模板/档位/语言，`validate` 校验，`checkpoint`/`resume`/`list` 断点续写，`complete` 落盘一份完整提示词 Markdown，`export` 多格式单文件导出 |
 
-`storyboard_probe`、`storyboard_frames` 与 `storyboard_crop` 也支持直接传 `url`（视频直链或抖音分享链接/口令），会自动下载并缓存后解析。四个工具挂载在预设的 `plugins` 列表里，只在「分镜提示词」模式下可见，不会出现在其他模式。
+所有视频工具都接受 `attachmentId`（用户上传的视频附件），也都支持直接传 `url` 或分享口令；14 个工具只在「分镜提示词」模式下可见，不会污染其他模式。
 
-## 提示词产出结构
+## 输入与平台覆盖
 
-先做三遍观察（probe 概览 → frames 逐镜精看 → crop 局部放大），核对画面证据表后再动笔，按 13 类输出：
+- **上传视频 / 图片**：直接把附件 `attachmentId` 传给工具，无需用户先找本地路径。
+- **本地视频 / 直链**：`.mp4`、`.mov`、`.webm` 等可直接下载的媒体地址，带防盗链的直链可传 `headers` 附加 `Referer` / `User-Agent`。
+- **分享链接 / 整段口令**：抖音（`v.douyin.com`、`iesdouyin.com`、`douyin.com/video/...`，解析标题/作者/时长/互动数据并优先无水印）、B站（BV/av、`b23.tv`）、小红书、快手、YouTube（需 `yt-dlp`）。
+- **纯文字剧情**：先确认画幅预设、叙事模板、质量档位与语言，再直接生成脚本，不调用视频工具。
+
+默认拒绝本机回环与保留地址（从 `127.0.0.1` 拉流时传 `allowLocal: true`）；单文件上限 512 MB、超时 5 分钟；重复调用命中 `%TEMP%\dsh-storyboard-videos` 缓存，`refresh: true` 可强制重下。
+
+## 提示词产出与参数
+
+先做画面/音频证据采集，核对「画面证据表」后再动笔，按全局设定 + 逐镜提示词输出：
 
 - **全局 8 类**：场景细节、人物形象、人物细节、人物表情细节、人物服装细节、风格（光源 / 方向 / 冷暖）、声音、约束，另附准确少量的负面提示词（3~6 条）。
-- **逐镜 5 类**：分镜、运镜、主体、动作、镜头；每镜的「景别、角度、运镜、速度」四项必须凑齐，风格与光影的光源、方向、冷暖三要素在全局和逐镜都要交代。
-
-## 视频链接导入
-
-用户直接发视频直链（如 `https://example.com/clip.mp4`）或整段抖音分享口令（如 `9.23 复制打开抖音… https://v.douyin.com/xxx/ …`）即可，模型会先调 `storyboard_import` 下载到 `%TEMP%\dsh-storyboard-videos`，再抽帧。注意：
-
-- 抖音：`v.douyin.com`、`iesdouyin.com`、`www.douyin.com/video/...` 通过公开分享页解析标题、作者、时长、互动数据与播放地址，优先取无水印版本并保留原地址兜底；无需登录 Cookie。解析和下载都在本机完成。
-- 其他平台目前只接受可直接下载的视频文件（.mp4 / .mov / .webm 等）；网页分享页、需要登录或防盗链的地址会被拒绝，此时请用户上传文件或导出关键帧。带防盗链的直链可传 `headers` 附加 `Referer` / `User-Agent`。
-- 默认拒绝本机回环与保留地址（内网 NAS 地址可直接拉取）；从 `127.0.0.1` 等本机服务拉取时传 `allowLocal: true`。
-- 默认单文件上限 512 MB、超时 5 分钟，可通过 `maxBytes` / `timeoutMs` 调整；同一视频重复调用命中缓存，`refresh: true` 可强制重下。
+- **逐镜 5 类**：分镜、运镜、主体、动作、镜头；每镜「景别、角度、运镜、速度」四项必须凑齐，光影三要素在全局和逐镜都要交代。
+- **参数预设**：9:16 短视频、16:9 横版宣传、1:1 方形社媒、2.39:1 电影分镜、9:16 竖屏短剧；质量档位 `quick` / `standard` / `production`；模板三幕式、起承转合、AIDA、问题-方案-CTA、悬疑反转、教程步骤；输出语言 `zh` / `en`。
+- **角色一致性**：用 `storyboard_character` 记录人物外貌、服装、特征与锚定参考图，attach 到分镜后，Markdown / HTML / JSON 与完整提示词自动带上角色锚定段。
+- **一份完整提示词交付**：`storyboard_deliverable(action="complete")` 落盘并 `present` `<项目>_完整提示词.md`：按原视频完整还原的分镜提示词，可直接投喂 AI 视频模型复刻或参考，保留画风、光影（光源/方向/冷暖）、场景、角色、景别、角度、运镜、速度、动作、台词、字幕、音效与负面词。额外要表格/字幕/剧本/可视化板时用 `storyboard_deliverable(action="export")` 导出 CSV、JSON、SRT、Fountain、便携 HTML（证据帧以 data URL 内嵌，单文件可独立打开）；长脚本配合 `checkpoint` / `resume`。
 
 ## 前置条件
 
-本机安装 FFmpeg 并加入 PATH；否则可设置 `DSH_STORYBOARD_FFMPEG` 和 `DSH_STORYBOARD_FFPROBE` 指向可执行文件。
+首次使用建议运行 `storyboard_setup`：工具会自动查找 PATH、`DSH_STORYBOARD_FFMPEG` / `DSH_STORYBOARD_FFPROBE`、可选的 `ffmpeg-static` / `ffprobe-static` 及 `%USERPROFILE%\.dsh\storyboard-agent\bin`，缺失时给出 winget / scoop / brew / apt 一键安装命令。图片组与文字剧情模式无需 FFmpeg。
+
+语音转写依赖 DSH 当前会话的 `speechToText` 服务（未启用时仍会产出 WAV，自动改用画面字幕 OCR）；YouTube 解析需另装 `yt-dlp`。插件核心零必需 npm 依赖，视频与音频均在本机处理，不上传给第三方。
 
 ## 安装
 
@@ -54,17 +75,24 @@ DSH 的「分镜提示词」Agent 预设插件。先看懂视频画面（概览�
 dsh plugin --profile <profile> add dsh-storyboard-prompt
 ```
 
-然后重启 DSH，在模式选择器里选「分镜提示词」。
+然后重启 DSH，并**新建一个会话**，在模式选择器里选「分镜提示词」（已有会话保留启动时的插件集，不会热更新预设）。
 
 **方式二：本地目录 / GitHub 源码**
 
 1. 克隆或下载本仓库到本地任意目录，例如 `dsh-storyboard-prompt`。
 2. 打开 DSH 的 **插件 / Plugins** 页 → **添加插件 / Add plugin** → 选择该目录。
-3. 重启 DSH，在模式选择器里选「分镜提示词」即可；四个工具仅在该模式出现。
+3. 重启 DSH 并**新建会话**，在模式选择器里选「分镜提示词」即可；14 个工具仅在该模式出现。
 
 也可以在 profile 的 `package.json` 中声明 `"dsh-storyboard-prompt": "link:<你的本地目录>"`，再执行 `pnpm install` 并重启 DSH。
 
-**前置条件**：本机已安装 FFmpeg 并加入 PATH（或设置 `DSH_STORYBOARD_FFMPEG` / `DSH_STORYBOARD_FFPROBE`）。插件不需要额外 npm 依赖，也不上传视频到任何第三方服务。
+## 自测与 CI
+
+```sh
+node test-smoke.mjs
+node test-regression.mjs
+```
+
+`test-smoke.mjs` 用 ffmpeg 合成 3 段彩色场景 + 正弦音轨，端到端验证探测、切镜、运镜、抽帧、裁切、角色追踪、字幕、音频、导出、检查点与全部工具注册；`test-regression.mjs` 离线用 fixture 验证分享链接解析、分块转写规划、角色包、便携 HTML、完整提示词交付与 YAML 锚点一致性。GitHub Actions（`.github/workflows/ci.yml`）在每次 push / PR 自动跑语法检查、YAML 锚点校验、两套测试与 `npm pack --dry-run`。
 
 ## 许可
 
